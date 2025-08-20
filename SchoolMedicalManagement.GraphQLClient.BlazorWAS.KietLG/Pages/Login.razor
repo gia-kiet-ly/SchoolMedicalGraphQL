@@ -1,0 +1,93 @@
+﻿@page "/login"
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<h3 class="text-2xl font-bold mb-4">Login</h3>
+
+@if (!string.IsNullOrEmpty(ErrorMessage))
+{
+    <div class="text-red-500 mb-2">@ErrorMessage</div>
+}
+
+<div class="flex flex-col space-y-4 w-full max-w-sm">
+    <input @bind="UserName" placeholder="Username" class="border p-2 rounded" />
+    <input @bind="Password" placeholder="Password" type="password" class="border p-2 rounded" />
+    <button @onclick="HandleLogin" class="bg-blue-500 text-white py-2 rounded hover:bg-blue-600">Login</button>
+</div>
+
+@code {
+    private string UserName = "";
+    private string Password = "";
+    private string ErrorMessage = "";
+
+    private async Task HandleLogin()
+    {
+        ErrorMessage = "";
+
+        var query = @"
+            mutation ($input: LoginInput!) {
+                login(input: $input) {
+                    userId
+                    userName
+                    email
+                    role
+                }
+            }";
+
+        var request = new
+        {
+            query,
+            variables = new
+            {
+                input = new
+                {
+                    userName = UserName,
+                    password = Password
+                }
+            }
+        };
+
+        var response = await Http.PostAsJsonAsync("/graphql", request);
+
+        if (response.IsSuccessStatusCode)
+        {
+            var result = await response.Content.ReadFromJsonAsync<GraphQLResponse<LoginPayload>>();
+
+            if (result?.Data?.Login != null)
+            {
+                var user = result.Data.Login;
+                Console.WriteLine($"✅ Logged in: {user.UserName} (Role: {user.Role})");
+
+                // 👉 Redirect hoặc xử lý tiếp ở đây
+                Nav.NavigateTo("/dashboard"); // hoặc route bất kỳ
+            }
+            else
+            {
+                ErrorMessage = "Invalid username or password.";
+            }
+        }
+        else
+        {
+            ErrorMessage = "Server error.";
+        }
+    }
+
+    class GraphQLResponse<T>
+    {
+        public T Data { get; set; }
+    }
+
+    class LoginPayload
+    {
+        public LoginResult Login { get; set; }
+    }
+
+    class LoginResult
+    {
+        public int UserId { get; set; }
+        public string UserName { get; set; }
+        public string Email { get; set; }
+        public int Role { get; set; }
+    }
+}

@@ -1,0 +1,163 @@
+﻿@page "/MedicalIncidentReportKietLgs/MedicalIncidentReportKietLgForm/{Id:int?}"
+@inject SchoolMedicalManagement.GraphQLClient.BlazorWAS.KietLG.GraphQLClients.GraphQLConsumer _graphQLConsumer
+@inject NavigationManager Navigation
+@using SchoolMedicalManagement.GraphQLClient.BlazorWAS.KietLG.Models
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Forms
+
+@code {
+    [Parameter] public int? Id { get; set; }
+    private MedicalIncidentReportKietLg model = new();
+    private bool isEdit => Id.HasValue;
+    private bool isLoading = false;
+    private string? errorMessage;
+    private bool IsHospitalizedValue
+    {
+        get => model.IsHospitalized ?? false;
+        set => model.IsHospitalized = value;
+    }
+
+
+    private List<IncidentTypeKietLg> incidentTypes = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        incidentTypes = await _graphQLConsumer.GetIncidentTypesAsync();
+
+        if (isEdit)
+        {
+            isLoading = true;
+            var data = await _graphQLConsumer.GetMedicalIncidentReportByIdAsync(Id.Value);
+            if (data != null)
+                model = data;
+            isLoading = false;
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        bool result;
+        if (isEdit)
+        {
+            result = await _graphQLConsumer.UpdateMedicalIncidentReportAsync(model);
+        }
+        else
+        {
+            // Loại bỏ ID khi tạo mới
+            var tempModel = new MedicalIncidentReportKietLg
+                {
+                    IncidentDate = model.IncidentDate,
+                    StudentName = model.StudentName,
+                    SeverityLevel = model.SeverityLevel,
+                    Description = model.Description,
+                    DoctorInCharge = model.DoctorInCharge,
+                    IsHospitalized = model.IsHospitalized,
+                    ReportedBy = model.ReportedBy,
+                    CreatedDate = model.CreatedDate,
+                    IncidentTypeKietLgid = model.IncidentTypeKietLgid
+                };
+
+            result = await _graphQLConsumer.CreateMedicalIncidentReportAsync(tempModel);
+        }
+
+        isLoading = false;
+
+        if (result)
+        {
+            // 👉 Điều hướng về trang danh sách nếu thành công
+            Navigation.NavigateTo("/MedicalIncidentReportKietLgs/MedicalIncidentReportKietLgList");
+        }
+        else
+        {
+            // 👉 Hiện lỗi nếu thất bại
+            errorMessage = "Save failed. Please check the form or see console logs for details.";
+        }
+    }
+
+
+    private async Task HandleDelete()
+    {
+        if (Id.HasValue)
+        {
+            isLoading = true;
+            var result = await _graphQLConsumer.DeleteMedicalIncidentReportAsync(Id.Value);
+            isLoading = false;
+            if (result)
+            {
+                Navigation.NavigateTo("/MedicalIncidentReportKietLgs/MedicalIncidentReportKietLgList");
+            }
+            else
+            {
+                errorMessage = "Delete failed. Please try again.";
+            }
+        }
+    }
+}
+
+@if (isLoading)
+{
+    <div>Loading...</div>
+}
+else
+{
+    <EditForm Model="model" OnValidSubmit="HandleValidSubmit">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger">@errorMessage</div>
+        }
+
+        <div class="mb-3">
+            <label>Student Name</label>
+            <InputText class="form-control" @bind-Value="model.StudentName" />
+        </div>
+        <div class="mb-3">
+            <label>Incident Date</label>
+            <InputDate class="form-control" @bind-Value="model.IncidentDate" />
+        </div>
+        <div class="mb-3">
+            <label>Severity Level</label>
+            <InputNumber class="form-control" @bind-Value="model.SeverityLevel" />
+        </div>
+        <div class="mb-3">
+            <label>Description</label>
+            <InputTextArea class="form-control" @bind-Value="model.Description" />
+        </div>
+        <div class="mb-3">
+            <label>Doctor In Charge</label>
+            <InputText class="form-control" @bind-Value="model.DoctorInCharge" />
+        </div>
+        <div class="mb-3">
+            <label>Is Hospitalized</label>
+            <InputCheckbox class="form-check-input" @bind-Value="IsHospitalizedValue" />
+        </div>
+        <div class="mb-3">
+            <label>Reported By</label>
+            <InputText class="form-control" @bind-Value="model.ReportedBy" />
+        </div>
+        <div class="mb-3">
+            <label>Created Date</label>
+            <InputDate class="form-control" @bind-Value="model.CreatedDate" />
+        </div>
+        <div class="mb-3">
+            <label>Incident Type</label>
+            <InputSelect class="form-select" @bind-Value="model.IncidentTypeKietLgid">
+                <option value="">-- Select Incident Type --</option>
+                @foreach (var type in incidentTypes)
+                {
+                    <option value="@type.IncidentTypeKietLgid">@type.Name</option>
+                }
+            </InputSelect>
+        </div>
+
+        <button type="submit" class="btn btn-primary me-2">@((isEdit ? "Update" : "Create"))</button>
+        @if (isEdit)
+        {
+            <button type="button" class="btn btn-danger" @onclick="HandleDelete">Delete</button>
+        }
+    </EditForm>
+}

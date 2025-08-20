@@ -1,0 +1,54 @@
+﻿@page "/MedicalIncidentReportKietLgs/MedicalIncidentReportKietLgDetail/{Id:int}"
+@inject SchoolMedicalManagement.GraphQLClient.BlazorWAS.KietLG.GraphQLClients.GraphQLConsumer _graphQLConsumer
+@using SchoolMedicalManagement.GraphQLClient.BlazorWAS.KietLG.Models
+@using Microsoft.AspNetCore.Components
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private MedicalIncidentReportKietLg? detail;
+
+    protected override async Task OnInitializedAsync()
+    {
+        detail = await _graphQLConsumer.GetMedicalIncidentReportByIdAsync(Id);
+    }
+}
+
+@if (detail == null)
+{
+    <div>Loading...</div>
+}
+else
+{
+    <div class="card">
+        <div class="card-header">
+            <h4>Medical Incident Report Detail</h4>
+        </div>
+        <div class="card-body">
+            <dl class="row">
+                <dt class="col-sm-3">Student Name</dt>
+                <dd class="col-sm-9">@detail.StudentName</dd>
+
+                <dt class="col-sm-3">Incident Date</dt>
+                <dd class="col-sm-9">@detail.IncidentDate?.ToString("dd/MM/yyyy")</dd>
+
+                <dt class="col-sm-3">Severity Level</dt>
+                <dd class="col-sm-9">@detail.SeverityLevel</dd>
+
+                <dt class="col-sm-3">Description</dt>
+                <dd class="col-sm-9">@detail.Description</dd>
+
+                <dt class="col-sm-3">Doctor Name</dt>
+                <dd class="col-sm-9">@detail.DoctorInCharge</dd>
+
+                <dt class="col-sm-3">Is Hospitalized</dt>
+                <dd class="col-sm-9">@detail.IsHospitalized</dd>
+
+                <dt class="col-sm-3">Reported By</dt>
+                <dd class="col-sm-9">@detail.ReportedBy</dd>
+
+                <dt class="col-sm-3">Created Date</dt>
+                <dd class="col-sm-9">@detail.CreatedDate?.ToString("dd/MM/yyyy")</dd>
+            </dl>
+        </div>
+    </div>
+}
